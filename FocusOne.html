@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FocusOne</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<style>
+  :root{
+    --bg:#f8fafc; --panel:#ffffff; --border:#f1f5f9; --border-strong:#e2e8f0; --divide:#f1f5f9;
+    --text-primary:#1e293b; --text-secondary:#334155; --text-tertiary:#475569; --text-muted:#64748b; --text-faint:#94a3b8;
+    --input-bg:#ffffff; --hover-soft:rgba(15,23,42,.05); --hover-tab:rgba(15,23,42,.04);
+    --segment-bg:#f1f5f9; --segment-active-bg:#ffffff; --icon-tile-bg:#f1f5f9; --progress-track:#f1f5f9;
+    --tone-blue-bg:#eff6ff; --tone-blue-fg:#2563eb; --tone-green-bg:#f0fdf4; --tone-green-fg:#16a34a;
+    --tone-red-bg:#fef2f2; --tone-red-fg:#ef4444; --tone-slate-bg:#f1f5f9; --tone-slate-fg:#64748b;
+    --chart-grid:#e2e8f0; --chart-axis:#94a3b8; --chart-label:#334155;
+    --shadow-card:0 1px 2px rgba(15,23,42,.04); --overlay:rgba(15,23,42,.5);
+    --blue:#2563EB; --green:#22C55E;
+  }
+  [data-theme="dark"]{
+    --bg:#020617; --panel:#0f172a; --border:#1e293b; --border-strong:#334155; --divide:#1e293b;
+    --text-primary:#f1f5f9; --text-secondary:#e2e8f0; --text-tertiary:#cbd5e1; --text-muted:#94a3b8; --text-faint:#64748b;
+    --input-bg:#1e293b; --hover-soft:rgba(255,255,255,.08); --hover-tab:rgba(255,255,255,.06);
+    --segment-bg:#1e293b; --segment-active-bg:#334155; --icon-tile-bg:#1e293b; --progress-track:#1e293b;
+    --tone-blue-bg:rgba(37,99,235,.15); --tone-blue-fg:#60a5fa; --tone-green-bg:rgba(34,197,94,.15); --tone-green-fg:#4ade80;
+    --tone-red-bg:rgba(239,68,68,.15); --tone-red-fg:#f87171; --tone-slate-bg:rgba(100,116,139,.18); --tone-slate-fg:#cbd5e1;
+    --chart-grid:#1e293b; --chart-axis:#64748b; --chart-label:#e2e8f0;
+    --shadow-card:0 1px 2px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text-primary); min-height:100vh;
+    transition:background .3s ease, color .3s ease;
+  }
+  .tabular{font-variant-numeric:tabular-nums;}
+  .container{max-width:1024px; margin:0 auto; padding:0 24px;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input,select,textarea{font-family:inherit;}
+
+  /* Header */
+  header{position:sticky; top:0; z-index:30; backdrop-filter:blur(10px); background:color-mix(in srgb, var(--bg) 85%, transparent); border-bottom:1px solid var(--border-strong); transition:background .3s,border-color .3s;}
+  .header-row{height:64px; display:flex; align-items:center; justify-content:space-between;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; letter-spacing:-.01em;}
+  .brand-mark{width:32px; height:32px; border-radius:10px; background:var(--blue); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .brand-one{color:var(--blue);}
+  .theme-toggle{position:relative; display:inline-flex; align-items:center; height:36px; width:64px; border-radius:999px; background:var(--segment-bg); transition:background .3s; flex-shrink:0;}
+  .theme-toggle .knob{position:absolute; top:4px; left:4px; width:28px; height:28px; border-radius:50%; background:var(--segment-active-bg); box-shadow:0 2px 6px rgba(0,0,0,.15); display:flex; align-items:center; justify-content:center; transition:transform .3s ease;}
+  .theme-toggle.dark .knob{transform:translateX(28px);}
+  nav.tabs{display:flex; gap:4px; overflow-x:auto; padding-bottom:12px;}
+  .tab-btn{display:flex; align-items:center; gap:6px; height:36px; padding:0 16px; border-radius:8px; font-size:14px; font-weight:500; white-space:nowrap; color:var(--text-muted); transition:background .15s,color .15s;}
+  .tab-btn:hover{background:var(--hover-tab);}
+  .tab-btn.active{background:var(--blue); color:#fff;}
+
+  main{padding:32px 0 112px;}
+  .space-y > * + *{margin-top:24px;}
+  .grid{display:grid; gap:16px;}
+  .grid-stats{grid-template-columns:repeat(2,1fr);}
+  @media(min-width:1024px){.grid-stats{grid-template-columns:repeat(4,1fr);}}
+  .grid-charts{grid-template-columns:1fr;}
+  @media(min-width:1024px){.grid-charts{grid-template-columns:2fr 3fr;}}
+  .grid-goals{grid-template-columns:1fr;}
+  @media(min-width:640px){.grid-goals{grid-template-columns:1fr 1fr;}}
+
+  .card{border-radius:16px; background:var(--panel); border:1px solid var(--border); box-shadow:var(--shadow-card); transition:background .3s,border-color .3s;}
+  .card-pad{padding:24px;}
+  @media(min-width:640px){.card-pad{padding:32px;}}
+  .card-title{font-size:14px; font-weight:600; color:var(--text-secondary); margin:0 0 24px; letter-spacing:-.01em;}
+
+  .stat-card{padding:24px; display:flex; flex-direction:column; gap:16px;}
+  .stat-icon{width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center;}
+  .stat-value{font-size:24px; font-weight:600; letter-spacing:-.01em; line-height:1; margin-bottom:6px;}
+  .stat-label{font-size:12px; font-weight:500; color:var(--text-faint);}
+
+  .summary-grid{display:grid; grid-template-columns:repeat(3,1fr);}
+  .summary-item{text-align:center; padding:0 8px; position:relative;}
+  .summary-item + .summary-item::before{content:""; position:absolute; left:0; top:4px; bottom:4px; width:1px; background:var(--divide);}
+  .summary-label{font-size:12px; color:var(--text-faint); margin-bottom:8px;}
+  .summary-value{font-size:18px; font-weight:600; letter-spacing:-.01em;}
+  @media(min-width:640px){.summary-value{font-size:20px;}}
+
+  .pie-wrap{position:relative;}
+  .pie-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none;}
+  .pie-center .lbl{font-size:11px; font-weight:500; color:var(--text-faint); margin-bottom:2px;}
+  .pie-center .val{font-size:17px; font-weight:600; color:var(--text-primary); letter-spacing:-.01em;}
+  .legend-list{margin-top:20px; display:flex; flex-direction:column; gap:10px;}
+  .legend-row{display:flex; align-items:center; justify-content:space-between; font-size:12px; gap:12px;}
+  .legend-name{display:flex; align-items:center; gap:8px; color:var(--text-tertiary); min-width:0;}
+  .legend-dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
+  .legend-name span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .legend-nums{display:flex; align-items:center; gap:12px; flex-shrink:0;}
+  .legend-pct{color:var(--text-faint); width:44px; text-align:right;}
+  .legend-val{font-weight:500; color:var(--text-secondary); width:80px; text-align:right;}
+  .empty-note{font-size:14px; color:var(--text-faint); padding:64px 0; text-align:center;}
+
+  .toolbar{display:flex; flex-direction:column; gap:12px;}
+  @media(min-width:640px){.toolbar{flex-direction:row;}}
+  .search-wrap{position:relative; flex:1;}
+  .search-wrap svg{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-faint);}
+  .input{width:100%; height:44px; border-radius:12px; border:1px solid var(--border-strong); background:var(--input-bg); padding:0 16px; font-size:14px; color:var(--text-primary); outline:none; transition:box-shadow .15s,border-color .15s;}
+  .input::placeholder{color:var(--text-faint);}
+  .input:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .search-wrap .input{padding-left:40px;}
+  .filter-group{display:flex; gap:4px; background:var(--panel); border:1px solid var(--border-strong); border-radius:12px; padding:4px; height:44px; flex-shrink:0;}
+  .filter-btn{padding:0 14px; border-radius:8px; font-size:12px; font-weight:500; color:var(--text-muted); transition:background .15s,color .15s;}
+  .filter-btn:hover{background:var(--hover-soft);}
+  .filter-btn.active{background:var(--blue); color:#fff;}
+
+  .tx-list{display:flex; flex-direction:column; gap:10px;}
+  .tx-row{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; transition:box-shadow .15s;}
+  .tx-row:hover{box-shadow:0 4px 10px rgba(15,23,42,.06);}
+  .tx-left{display:flex; align-items:center; gap:14px; min-width:0;}
+  .tx-icon{width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .tx-info p{margin:0;}
+  .tx-cat{font-size:14px; font-weight:500; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tx-date{font-size:12px; color:var(--text-faint); margin-top:2px !important;}
+  .tx-right{display:flex; align-items:center; gap:4px; flex-shrink:0;}
+  .tx-amount{font-size:14px; font-weight:600; margin-right:4px; white-space:nowrap;}
+
+  .icon-btn{width:36px; height:36px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; transition:background .15s; flex-shrink:0;}
+  .icon-btn:hover{background:var(--hover-soft);}
+
+  .btn-primary{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 20px; border-radius:12px; font-size:14px; font-weight:500; background:var(--blue); color:#fff; transition:background .15s;}
+  .btn-primary:hover{background:#1d4ed8;}
+  .btn-primary.full{width:100%; font-weight:600; margin-top:4px;}
+  .btn-ghost{display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 20px; border-radius:12px; font-size:14px; font-weight:500; color:var(--text-muted);}
+  .btn-ghost:hover{background:var(--hover-soft);}
+  .btn-danger{display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 20px; border-radius:12px; font-size:14px; font-weight:500; background:#ef4444; color:#fff;}
+  .btn-danger:hover{background:#dc2626;}
+
+  .goal-card{padding:24px;}
+  .goal-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;}
+  .goal-title{display:flex; align-items:center; gap:10px;}
+  .goal-icon{width:36px; height:36px; border-radius:12px; background:var(--tone-blue-bg); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .goal-name{font-size:14px; font-weight:600; color:var(--text-secondary);}
+  .progress-track{width:100%; height:8px; border-radius:999px; background:var(--progress-track); overflow:hidden; margin-bottom:12px;}
+  .progress-fill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--blue),var(--green)); transition:width .7s ease;}
+  .goal-foot{display:flex; justify-content:space-between; align-items:baseline; font-size:12px;}
+  .goal-pct{font-weight:600; color:var(--blue); font-size:14px;}
+
+  .cat-row{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--divide);}
+  .cat-row:last-child{border-bottom:none;}
+  .cat-left{display:flex; align-items:center; gap:12px; flex:1; min-width:0;}
+  .cat-icon{width:32px; height:32px; border-radius:8px; background:var(--icon-tile-bg); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .cat-name{font-size:14px; color:var(--text-secondary);}
+  .cat-edit-input{font-size:14px; border:none; border-bottom:2px solid var(--blue); background:transparent; outline:none; color:var(--text-secondary); flex:1; padding:2px 0;}
+
+  .fab{position:fixed; bottom:28px; right:28px; width:56px; height:56px; border-radius:50%; background:var(--blue); color:#fff; box-shadow:0 10px 25px rgba(37,99,235,.35); display:flex; align-items:center; justify-content:center; transition:transform .15s; z-index:40;}
+  .fab:hover{transform:scale(1.05);}
+  .fab:active{transform:scale(.95);}
+
+  .modal-overlay{position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .modal-bg{position:absolute; inset:0; background:var(--overlay); backdrop-filter:blur(4px);}
+  .modal{position:relative; width:100%; max-width:440px; background:var(--panel); border-radius:16px; box-shadow:0 25px 50px rgba(0,0,0,.25); border:1px solid var(--border); max-height:90vh; overflow-y:auto;}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--panel); border-radius:16px 16px 0 0;}
+  .modal-title{font-size:15px; font-weight:600; color:var(--text-primary); letter-spacing:-.01em; margin:0;}
+  .modal-body{padding:24px;}
+  .field{display:block; margin-bottom:16px;}
+  .field-label{display:block; font-size:12px; font-weight:500; color:var(--text-muted); margin-bottom:8px; letter-spacing:.01em;}
+  .segmented{display:flex; gap:8px; margin-bottom:20px; background:var(--segment-bg); padding:4px; border-radius:12px;}
+  .seg-btn{flex:1; height:40px; border-radius:8px; font-size:14px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:6px; color:var(--text-muted); transition:background .15s,color .15s;}
+  .seg-btn.income.active{background:var(--segment-active-bg); color:var(--tone-green-fg); box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .seg-btn.expense.active{background:var(--segment-active-bg); color:var(--tone-red-fg); box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+  .confirm-box{position:relative; width:100%; max-width:380px; background:var(--panel); border-radius:16px; box-shadow:0 25px 50px rgba(0,0,0,.25); border:1px solid var(--border); padding:24px;}
+  .confirm-text{font-size:14px; line-height:1.6; color:var(--text-tertiary); margin:0 0 24px;}
+  .confirm-actions{display:flex; justify-content:flex-end; gap:8px;}
+
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border-strong); border-radius:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------------- constants & helpers ---------------- */
+const DEFAULT_CATEGORIES = ["Alimentação","Transporte","Moradia","Saúde","Compras","Lazer","Outros"];
+const PIE_COLORS = ["#2563EB","#22C55E","#93C5FD","#86EFAC","#1E40AF","#15803D","#CBD5E1","#64748B"];
+const STORAGE_KEY = "focusone-data";
+
+const uid = () => Math.random().toString(36).slice(2,10);
+const formatBRL = (n) => (n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const formatBRLAxis = (n) => {
+  const abs = Math.abs(n||0);
+  if(abs >= 1000) return "R$ " + (n/1000).toLocaleString("pt-BR",{maximumFractionDigits:1}) + "k";
+  return "R$ " + Math.round(n||0);
+};
+const todayISO = () => new Date().toISOString().slice(0,10);
+const escapeHtml = (s) => (s||"").replace(/[&<>"']/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function startOfWeek(d){
+  const date = new Date(d);
+  const day = date.getDay();
+  date.setDate(date.getDate()-day);
+  return date;
+}
+function isInFilter(dateStr, filter){
+  const d = new Date(dateStr+"T00:00:00");
+  const now = new Date();
+  if(filter==="todos") return true;
+  if(filter==="hoje") return d.toDateString()===now.toDateString();
+  if(filter==="semana"){
+    const start = startOfWeek(now); start.setHours(0,0,0,0);
+    const end = new Date(start); end.setDate(end.getDate()+7);
+    return d>=start && d<end;
+  }
+  if(filter==="mes") return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  return true;
+}
+
+/* ---------------- icons (simple inline svg) ---------------- */
+function icon(name, size=18, stroke=2){
+  const p = {
+    wallet:'<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v3h-4a3 3 0 0 0 0 6h4v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2z"/><circle cx="15.5" cy="12" r="1"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    trash:'<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/>',
+    pencil:'<path d="m16.5 3.5 4 4L8 20H4v-4z"/>',
+    x:'<path d="M18 6 6 18M6 6l12 12"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    trendUp:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    trendDown:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+    piggy:'<path d="M11 5a6 6 0 0 1 6 6v1l2 1-2 1v1a2 2 0 0 1-2 2v2H9v-2a6 6 0 0 1-2-11z"/><circle cx="8" cy="12" r=".6" fill="currentColor"/>',
+    target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+    tag:'<path d="M12 2 3 11v6a2 2 0 0 0 2 2h6l9-9V3z"/><circle cx="8.5" cy="7.5" r="1"/>',
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    receipt:'<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M8 8h8M8 12h8"/>',
+    flag:'<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M4 12h2m12 0h2M12 4v2m0 12v2M6.5 6.5l1.4 1.4m8.2 8.2 1.4 1.4M6.5 17.5l1.4-1.4m8.2-8.2 1.4-1.4"/>',
+    check:'<path d="M4 12l5 5L20 6"/>',
+    arrowUpRight:'<path d="M7 17 17 7M8 7h9v9"/>',
+    arrowDownRight:'<path d="M7 7 17 17M17 8v9H8"/>'
+  }[name] || "";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+}
+
+/* ---------------- state ---------------- */
+let state = {
+  loaded:false, theme:"light", tab:"dashboard",
+  transactions:[], categories:[...DEFAULT_CATEGORIES], goals:[],
+  search:"", filter:"todos",
+  txModal:null, goalModal:null, confirm:null
+};
+let pieChart=null, barChart=null;
+
+/* ---------------- persistence ---------------- */
+async function loadData(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const d = JSON.parse(res.value);
+      if(d.transactions) state.transactions = d.transactions;
+      if(d.categories) state.categories = d.categories;
+      if(d.goals) state.goals = d.goals;
+      if(d.theme) state.theme = d.theme;
+    }
+  }catch(e){ /* nada salvo ainda */ }
+  state.loaded = true;
+  render();
+}
+async function saveData(){
+  if(!state.loaded) return;
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify({
+      transactions:state.transactions, categories:state.categories, goals:state.goals, theme:state.theme
+    }), false);
+  }catch(e){ console.error("Falha ao salvar dados", e); }
+}
+
+/* ---------------- computed ---------------- */
+function computeTotals(){
+  const receitas = state.transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.valor,0);
+  const despesas = state.transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.valor,0);
+  return {receitas, despesas, saldo:receitas-despesas, economia:receitas-despesas};
+}
+function computeMonthTotals(){
+  const now = new Date();
+  const inMonth = state.transactions.filter(t=>{
+    const d = new Date(t.data+"T00:00:00");
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  });
+  const recebido = inMonth.filter(t=>t.type==="income").reduce((s,t)=>s+t.valor,0);
+  const gasto = inMonth.filter(t=>t.type==="expense").reduce((s,t)=>s+t.valor,0);
+  return {recebido, gasto, economia:recebido-gasto};
+}
+function computePieData(){
+  const map = {};
+  state.transactions.filter(t=>t.type==="expense").forEach(t=>{ map[t.categoria]=(map[t.categoria]||0)+t.valor; });
+  return Object.entries(map).map(([name,value],i)=>({name,value})).sort((a,b)=>b.value-a.value)
+    .map((d,i)=>({...d, color: PIE_COLORS[i % PIE_COLORS.length]}));
+}
+function filteredHistory(){
+  return state.transactions
+    .filter(t=>isInFilter(t.data, state.filter))
+    .filter(t=>{
+      const q = state.search.trim().toLowerCase();
+      if(!q) return true;
+      return t.categoria.toLowerCase().includes(q) || (t.descricao||"").toLowerCase().includes(q);
+    })
+    .sort((a,b)=> a.data < b.data ? 1 : -1);
+}
+
+/* ---------------- render: header ---------------- */
+function renderHeader(){
+  const isDark = state.theme==="dark";
+  const tabs = [
+    {id:"dashboard", label:"Dashboard", ic:"grid"},
+    {id:"lancamentos", label:"Lançamentos", ic:"receipt"},
+    {id:"metas", label:"Metas", ic:"flag"},
+    {id:"categorias", label:"Categorias", ic:"settings"},
+  ];
+  return `
+  <header>
+    <div class="container header-row">
+      <div class="brand">
+        <div class="brand-mark">${icon("wallet",16,2.25).replace('stroke="currentColor"','stroke="#fff"')}</div>
+        <span>Focus<span class="brand-one">One</span></span>
+      </div>
+      <button class="theme-toggle ${isDark?'dark':''}" data-action="toggle-theme" title="Alternar tema" aria-label="Alternar tema">
+        <span class="knob">${isDark ? icon("moon",14) : icon("sun",14)}</span>
+      </button>
+    </div>
+    <nav class="tabs container">
+      ${tabs.map(t=>`<button class="tab-btn ${state.tab===t.id?'active':''}" data-action="set-tab" data-tab="${t.id}">${icon(t.ic,16)}${t.label}</button>`).join("")}
+    </nav>
+  </header>`;
+}
+
+/* ---------------- render: dashboard ---------------- */
+function renderStatCard(ic,label,value,tone){
+  return `<div class="card stat-card">
+    <div class="stat-icon" style="background:var(--tone-${tone}-bg); color:var(--tone-${tone}-fg)">${icon(ic,18)}</div>
+    <div><p class="stat-value tabular" style="color:var(--text-primary)">${formatBRL(value)}</p><p class="stat-label">${label}</p></div>
+  </div>`;
+}
+function renderDashboard(){
+  const totals = computeTotals();
+  const month = computeMonthTotals();
+  const pieData = computePieData();
+  const pieTotal = pieData.reduce((s,d)=>s+d.value,0);
+
+  return `
+  <div class="space-y">
+    <div class="grid grid-stats">
+      ${renderStatCard("wallet","Saldo atual",totals.saldo,"blue")}
+      ${renderStatCard("trendUp","Receitas",totals.receitas,"green")}
+      ${renderStatCard("trendDown","Despesas",totals.despesas,"red")}
+      ${renderStatCard("piggy","Economia",totals.economia,"slate")}
+    </div>
+
+    <div class="card card-pad">
+      <h3 class="card-title">Resumo do mês</h3>
+      <div class="summary-grid">
+        <div class="summary-item"><p class="summary-label">Recebido</p><p class="summary-value tabular" style="color:var(--tone-green-fg)">${formatBRL(month.recebido)}</p></div>
+        <div class="summary-item"><p class="summary-label">Gasto</p><p class="summary-value tabular" style="color:var(--tone-red-fg)">${formatBRL(month.gasto)}</p></div>
+        <div class="summary-item"><p class="summary-label">Economia</p><p class="summary-value tabular" style="color:var(--blue)">${formatBRL(month.economia)}</p></div>
+      </div>
+    </div>
+
+    <div class="grid grid-charts">
+      <div class="card card-pad">
+        <h3 class="card-title">Gastos por categoria</h3>
+        ${pieData.length===0 ? `<p class="empty-note">Sem despesas registradas ainda.</p>` : `
+        <div class="pie-wrap">
+          <canvas id="pieChart" height="260"></canvas>
+          <div class="pie-center"><p class="lbl">Total</p><p class="val tabular">${formatBRL(pieTotal)}</p></div>
+        </div>
+        <div class="legend-list">
+          ${pieData.map(d=>{
+            const pct = pieTotal>0 ? ((d.value/pieTotal)*100).toFixed(1) : "0.0";
+            return `<div class="legend-row">
+              <span class="legend-name"><span class="legend-dot" style="background:${d.color}"></span><span>${escapeHtml(d.name)}</span></span>
+              <span class="legend-nums tabular"><span class="legend-pct">${pct}%</span><span class="legend-val">${formatBRL(d.value)}</span></span>
+            </div>`;
+          }).join("")}
+        </div>`}
+      </div>
+      <div class="card card-pad">
+        <h3 class="card-title">Receitas x despesas</h3>
+        <canvas id="barChart" height="230"></canvas>
+      </div>
+    </div>
+  </div>`;
+}
+function initDashboardCharts(){
+  const pieData = computePieData();
+  const pieCanvas = document.getElementById("pieChart");
+  if(pieCanvas){
+    if(pieChart) pieChart.destroy();
+    pieChart = new Chart(pieCanvas, {
+      type:"doughnut",
+      data:{ labels:pieData.map(d=>d.name), datasets:[{ data:pieData.map(d=>d.value), backgroundColor:pieData.map(d=>d.color), borderWidth:0, hoverOffset:4 }] },
+      options:{
+        cutout:"66%", plugins:{ legend:{display:false}, datalabels:{display:false},
+          tooltip:{ callbacks:{ label:(ctx)=>{
+              const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+              const pct = total>0 ? ((ctx.parsed/total)*100).toFixed(1) : "0.0";
+              return ` ${formatBRL(ctx.parsed)} (${pct}%)`;
+            } } } }
+      }
+    });
+  }
+  const totals = computeTotals();
+  const barCanvas = document.getElementById("barChart");
+  if(barCanvas){
+    if(barChart) barChart.destroy();
+    const gridColor = getComputedStyle(document.body).getPropertyValue("--chart-grid").trim();
+    const axisColor = getComputedStyle(document.body).getPropertyValue("--chart-axis").trim();
+    const labelColor = getComputedStyle(document.body).getPropertyValue("--chart-label").trim();
+    barChart = new Chart(barCanvas, {
+      type:"bar",
+      data:{ labels:["Total"], datasets:[
+        { label:"Receitas", data:[totals.receitas], backgroundColor:"#22C55E", borderRadius:8, maxBarThickness:64 },
+        { label:"Despesas", data:[totals.despesas], backgroundColor:"#2563EB", borderRadius:8, maxBarThickness:64 }
+      ]},
+      options:{
+        layout:{padding:{top:24}},
+        plugins:{
+          legend:{position:"bottom", labels:{color:labelColor, boxWidth:10, boxHeight:10, font:{size:12}}},
+          datalabels:{ anchor:"end", align:"top", color:labelColor, font:{size:12,weight:600}, formatter:(v)=>formatBRLAxis(v) },
+          tooltip:{ callbacks:{ label:(ctx)=> ` ${ctx.dataset.label}: ${formatBRL(ctx.parsed.y)}` } }
+        },
+        scales:{
+          x:{ grid:{display:false}, ticks:{color:axisColor, font:{size:12}} },
+          y:{ grid:{color:gridColor}, ticks:{color:axisColor, font:{size:11}, callback:(v)=>formatBRLAxis(v)}, beginAtZero:true }
+        }
+      }
+    });
+  }
+}
+
+/* ---------------- render: lançamentos ---------------- */
+function renderTxRow(t){
+  const isIncome = t.type==="income";
+  return `<div class="card tx-row" data-tx-id="${t.id}">
+    <div class="tx-left">
+      <div class="tx-icon" style="background:var(--tone-${isIncome?'green':'red'}-bg); color:var(--tone-${isIncome?'green':'red'}-fg)">${icon(isIncome?"arrowUpRight":"arrowDownRight",17)}</div>
+      <div class="tx-info">
+        <p class="tx-cat">${escapeHtml(t.categoria)}${t.descricao?` · ${escapeHtml(t.descricao)}`:""}</p>
+        <p class="tx-date">${new Date(t.data+"T00:00:00").toLocaleDateString("pt-BR")}</p>
+      </div>
+    </div>
+    <div class="tx-right">
+      <span class="tx-amount tabular" style="color:var(--tone-${isIncome?'green':'red'}-fg)">${isIncome?"+ ":"- "}${formatBRL(t.valor)}</span>
+      <button class="icon-btn" data-action="edit-tx" data-id="${t.id}" title="Editar" style="color:var(--text-faint)">${icon("pencil",14)}</button>
+      <button class="icon-btn" data-action="delete-tx" data-id="${t.id}" title="Excluir" style="color:#f87171">${icon("trash",14)}</button>
+    </div>
+  </div>`;
+}
+function renderTransactionsList(){
+  const list = filteredHistory();
+  if(list.length===0) return `<div class="card empty-note">Nenhum lançamento encontrado.</div>`;
+  return `<div class="tx-list">${list.map(renderTxRow).join("")}</div>`;
+}
+function renderTransactionsTab(){
+  const filters = [{id:"hoje",label:"Hoje"},{id:"semana",label:"Semana"},{id:"mes",label:"Mês"},{id:"todos",label:"Todos"}];
+  return `
+  <div class="space-y">
+    <div class="toolbar">
+      <div class="search-wrap">${icon("search",16)}<input id="searchInput" class="input" placeholder="Buscar por categoria ou descrição" value="${escapeHtml(state.search)}"/></div>
+      <div class="filter-group">
+        ${filters.map(f=>`<button class="filter-btn ${state.filter===f.id?'active':''}" data-action="set-filter" data-filter="${f.id}">${f.label}</button>`).join("")}
+      </div>
+    </div>
+    <div id="txListWrap">${renderTransactionsList()}</div>
+  </div>`;
+}
+
+/* ---------------- render: metas ---------------- */
+function renderGoalsTab(){
+  if(state.goals.length===0){
+    return `<div class="space-y">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 class="card-title" style="margin:0">Suas metas</h2>
+        <button class="btn-primary" data-action="open-new-goal">${icon("plus",16)} Nova meta</button>
+      </div>
+      <div class="card empty-note">Nenhuma meta criada ainda.</div>
+    </div>`;
+  }
+  return `<div class="space-y">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 class="card-title" style="margin:0">Suas metas</h2>
+      <button class="btn-primary" data-action="open-new-goal">${icon("plus",16)} Nova meta</button>
+    </div>
+    <div class="grid grid-goals">
+      ${state.goals.map(g=>{
+        const pct = Math.min(100, Math.round((g.valorEconomizado/g.valorMeta)*100) || 0);
+        return `<div class="card goal-card">
+          <div class="goal-head">
+            <div class="goal-title"><div class="goal-icon" style="color:var(--blue)">${icon("target",16)}</div><p class="goal-name">${escapeHtml(g.nome)}</p></div>
+            <div style="display:flex;gap:4px;">
+              <button class="icon-btn" data-action="edit-goal" data-id="${g.id}" title="Editar" style="color:var(--text-faint)">${icon("pencil",13)}</button>
+              <button class="icon-btn" data-action="delete-goal" data-id="${g.id}" title="Excluir" style="color:#f87171">${icon("trash",13)}</button>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="goal-foot">
+            <span class="tabular" style="color:var(--text-muted)">${formatBRL(g.valorEconomizado)} <span style="color:var(--text-faint)">de ${formatBRL(g.valorMeta)}</span></span>
+            <span class="goal-pct tabular">${pct}%</span>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+/* ---------------- render: categorias ---------------- */
+function renderCategoriesTab(){
+  return `<div class="space-y">
+    <div style="display:flex;gap:8px;">
+      <input id="newCatInput" class="input" placeholder="Nome da nova categoria"/>
+      <button class="btn-primary" data-action="add-category" style="flex-shrink:0">${icon("plus",16)} Adicionar</button>
+    </div>
+    <div class="card" style="overflow:hidden;">
+      ${state.categories.map(c=>`
+        <div class="cat-row" data-cat="${escapeHtml(c)}">
+          <div class="cat-left">
+            <div class="cat-icon" style="color:var(--text-faint)">${icon("tag",13)}</div>
+            <span class="cat-name">${escapeHtml(c)}</span>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            <button class="icon-btn" data-action="rename-category" data-name="${escapeHtml(c)}" title="Renomear" style="color:var(--text-faint)">${icon("pencil",13)}</button>
+            <button class="icon-btn" data-action="delete-category" data-name="${escapeHtml(c)}" title="Excluir" style="color:#f87171">${icon("trash",13)}</button>
+          </div>
+        </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+/* ---------------- render: modals ---------------- */
+function renderTxModal(){
+  const m = state.txModal;
+  if(!m) return "";
+  return `<div class="modal-overlay" id="txModalOverlay">
+    <div class="modal-bg" data-action="close-tx-modal"></div>
+    <div class="modal">
+      <div class="modal-head"><h3 class="modal-title">${m.id?"Editar lançamento":"Novo lançamento"}</h3>
+        <button class="icon-btn" data-action="close-tx-modal" style="color:var(--text-faint)">${icon("x",18)}</button></div>
+      <div class="modal-body">
+        <div class="segmented">
+          <button class="seg-btn income ${m.type==='income'?'active':''}" data-action="set-tx-type" data-type="income">${icon("trendUp",15)} Receita</button>
+          <button class="seg-btn expense ${m.type==='expense'?'active':''}" data-action="set-tx-type" data-type="expense">${icon("trendDown",15)} Despesa</button>
+        </div>
+        <label class="field"><span class="field-label">Valor (R$)</span><input id="txValor" class="input" inputmode="decimal" placeholder="0,00" value="${escapeHtml(String(m.valor))}"/></label>
+        <label class="field"><span class="field-label">Categoria</span>
+          <select id="txCategoria" class="input">${state.categories.map(c=>`<option value="${escapeHtml(c)}" ${c===m.categoria?'selected':''}>${escapeHtml(c)}</option>`).join("")}</select>
+        </label>
+        <label class="field"><span class="field-label">Descrição</span><input id="txDescricao" class="input" placeholder="Ex: Supermercado" value="${escapeHtml(m.descricao)}"/></label>
+        <label class="field"><span class="field-label">Observações (opcional)</span><textarea id="txObservacoes" class="input" style="height:70px;padding-top:10px;resize:vertical;">${escapeHtml(m.observacoes)}</textarea></label>
+        <label class="field"><span class="field-label">Data</span><input id="txData" type="date" class="input" value="${m.data}"/></label>
+        <button class="btn-primary full" data-action="save-tx">Salvar lançamento</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderGoalModal(){
+  const m = state.goalModal;
+  if(!m) return "";
+  return `<div class="modal-overlay" id="goalModalOverlay">
+    <div class="modal-bg" data-action="close-goal-modal"></div>
+    <div class="modal">
+      <div class="modal-head"><h3 class="modal-title">${m.id?"Editar meta":"Nova meta"}</h3>
+        <button class="icon-btn" data-action="close-goal-modal" style="color:var(--text-faint)">${icon("x",18)}</button></div>
+      <div class="modal-body">
+        <label class="field"><span class="field-label">Nome da meta</span><input id="goalNome" class="input" placeholder="Ex: Viagem, reserva de emergência" value="${escapeHtml(m.nome)}"/></label>
+        <label class="field"><span class="field-label">Valor da meta (R$)</span><input id="goalMeta" class="input" inputmode="decimal" placeholder="0,00" value="${escapeHtml(String(m.valorMeta))}"/></label>
+        <label class="field"><span class="field-label">Valor já economizado (R$)</span><input id="goalEcon" class="input" inputmode="decimal" placeholder="0,00" value="${escapeHtml(String(m.valorEconomizado))}"/></label>
+        <button class="btn-primary full" data-action="save-goal">Salvar meta</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderConfirm(){
+  if(!state.confirm) return "";
+  return `<div class="modal-overlay" style="z-index:60">
+    <div class="modal-bg" data-action="confirm-no"></div>
+    <div class="confirm-box">
+      <p class="confirm-text">${escapeHtml(state.confirm.text)}</p>
+      <div class="confirm-actions">
+        <button class="btn-ghost" data-action="confirm-no">Cancelar</button>
+        <button class="btn-danger" data-action="confirm-yes">Excluir</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- main render ---------------- */
+function render(){
+  document.body.setAttribute("data-theme", state.theme);
+  let body = "";
+  if(state.tab==="dashboard") body = renderDashboard();
+  else if(state.tab==="lancamentos") body = renderTransactionsTab();
+  else if(state.tab==="metas") body = renderGoalsTab();
+  else if(state.tab==="categorias") body = renderCategoriesTab();
+
+  document.getElementById("app").innerHTML = `
+    ${renderHeader()}
+    <main class="container">${body}</main>
+    <button class="fab" data-action="open-new-tx" title="Novo lançamento" aria-label="Novo lançamento">${icon("plus",24)}</button>
+    ${renderTxModal()}
+    ${renderGoalModal()}
+    ${renderConfirm()}
+  `;
+
+  if(state.tab==="dashboard") initDashboardCharts();
+  saveData();
+}
+
+/* ---------------- actions ---------------- */
+function openNewTx(){
+  state.txModal = {id:null, type:"expense", valor:"", categoria:state.categories[0]||"Outros", descricao:"", observacoes:"", data:todayISO()};
+  render();
+}
+function openEditTx(id){
+  const t = state.transactions.find(x=>x.id===id);
+  if(!t) return;
+  state.txModal = {...t, valor:String(t.valor)};
+  render();
+}
+function saveTx(){
+  const m = state.txModal;
+  const valor = parseFloat(document.getElementById("txValor").value.replace(",", "."));
+  const categoria = document.getElementById("txCategoria").value;
+  const descricao = document.getElementById("txDescricao").value;
+  const observacoes = document.getElementById("txObservacoes").value;
+  const data = document.getElementById("txData").value;
+  if(!valor || valor<=0 || !data) return;
+  const record = {id:m.id||uid(), type:m.type, valor, categoria, descricao, observacoes, data};
+  if(m.id){ state.transactions = state.transactions.map(t=>t.id===m.id?record:t); }
+  else{ state.transactions.push(record); }
+  state.txModal = null;
+  render();
+}
+function deleteTx(id){
+  state.confirm = { text:"Tem certeza que deseja excluir este lançamento? Essa ação não pode ser desfeita.",
+    onConfirm: () => { state.transactions = state.transactions.filter(t=>t.id!==id); state.confirm=null; render(); } };
+  render();
+}
+
+function openNewGoal(){ state.goalModal = {id:null, nome:"", valorMeta:"", valorEconomizado:""}; render(); }
+function openEditGoal(id){
+  const g = state.goals.find(x=>x.id===id);
+  if(!g) return;
+  state.goalModal = {...g, valorMeta:String(g.valorMeta), valorEconomizado:String(g.valorEconomizado)};
+  render();
+}
+function saveGoal(){
+  const m = state.goalModal;
+  const nome = document.getElementById("goalNome").value.trim();
+  const valorMeta = parseFloat(document.getElementById("goalMeta").value.replace(",", "."));
+  const valorEconomizado = parseFloat(document.getElementById("goalEcon").value.replace(",", ".")) || 0;
+  if(!nome || !valorMeta || valorMeta<=0) return;
+  const record = {id:m.id||uid(), nome, valorMeta, valorEconomizado};
+  if(m.id){ state.goals = state.goals.map(g=>g.id===m.id?record:g); }
+  else{ state.goals.push(record); }
+  state.goalModal = null;
+  render();
+}
+function deleteGoal(id){
+  state.confirm = { text:"Tem certeza que deseja excluir esta meta?",
+    onConfirm: () => { state.goals = state.goals.filter(g=>g.id!==id); state.confirm=null; render(); } };
+  render();
+}
+
+function addCategory(){
+  const input = document.getElementById("newCatInput");
+  const name = input.value.trim();
+  if(!name || state.categories.includes(name)) return;
+  state.categories.push(name);
+  render();
+}
+function renameCategory(oldName){
+  const row = document.querySelector(`.cat-row[data-cat="${CSS.escape(oldName)}"]`);
+  const left = row.querySelector(".cat-left");
+  left.innerHTML = `<div class="cat-icon" style="color:var(--text-faint)">${icon("tag",13)}</div><input class="cat-edit-input" id="catRenameInput" value="${escapeHtml(oldName)}"/>`;
+  const actions = row.querySelector('[data-action="rename-category"]').parentElement;
+  actions.innerHTML = `<button class="icon-btn" data-action="commit-rename" data-name="${escapeHtml(oldName)}" style="color:var(--tone-green-fg)">${icon("check",14)}</button>
+    <button class="icon-btn" data-action="delete-category" data-name="${escapeHtml(oldName)}" style="color:#f87171">${icon("trash",13)}</button>`;
+  const inp = document.getElementById("catRenameInput");
+  inp.focus();
+  inp.addEventListener("keydown", (e)=>{ if(e.key==="Enter") commitRename(oldName); });
+}
+function commitRename(oldName){
+  const inp = document.getElementById("catRenameInput");
+  const next = inp ? inp.value.trim() : oldName;
+  if(next && !state.categories.includes(next)){
+    state.categories = state.categories.map(c=>c===oldName?next:c);
+    state.transactions = state.transactions.map(t=>t.categoria===oldName?{...t,categoria:next}:t);
+  }
+  render();
+}
+function deleteCategory(name){
+  state.confirm = { text:`Excluir a categoria "${name}"? Lançamentos existentes serão movidos para "Outros".`,
+    onConfirm: () => {
+      state.categories = state.categories.filter(c=>c!==name);
+      state.transactions = state.transactions.map(t=>t.categoria===name?{...t,categoria:"Outros"}:t);
+      state.confirm=null; render();
+    } };
+  render();
+}
+
+/* ---------------- event delegation ---------------- */
+document.addEventListener("click", (e)=>{
+  const el = e.target.closest("[data-action]");
+  if(!el) return;
+  const action = el.dataset.action;
+  switch(action){
+    case "toggle-theme": state.theme = state.theme==="dark"?"light":"dark"; render(); break;
+    case "set-tab": state.tab = el.dataset.tab; state.search=""; render(); break;
+    case "set-filter": state.filter = el.dataset.filter; document.getElementById("txListWrap").innerHTML = renderTransactionsList(); document.querySelectorAll(".filter-btn").forEach(b=>b.classList.toggle("active", b.dataset.filter===state.filter)); saveData(); break;
+    case "open-new-tx": openNewTx(); break;
+    case "edit-tx": openEditTx(el.dataset.id); break;
+    case "delete-tx": deleteTx(el.dataset.id); break;
+    case "close-tx-modal": state.txModal=null; render(); break;
+    case "save-tx": saveTx(); break;
+    case "set-tx-type": state.txModal.type = el.dataset.type; render(); break;
+    case "open-new-goal": openNewGoal(); break;
+    case "edit-goal": openEditGoal(el.dataset.id); break;
+    case "delete-goal": deleteGoal(el.dataset.id); break;
+    case "close-goal-modal": state.goalModal=null; render(); break;
+    case "save-goal": saveGoal(); break;
+    case "add-category": addCategory(); break;
+    case "rename-category": renameCategory(el.dataset.name); break;
+    case "commit-rename": commitRename(el.dataset.name); break;
+    case "delete-category": deleteCategory(el.dataset.name); break;
+    case "confirm-yes": if(state.confirm) state.confirm.onConfirm(); break;
+    case "confirm-no": state.confirm=null; render(); break;
+  }
+});
+document.addEventListener("input", (e)=>{
+  if(e.target.id==="searchInput"){
+    state.search = e.target.value;
+    document.getElementById("txListWrap").innerHTML = renderTransactionsList();
+  }
+});
+document.addEventListener("keydown", (e)=>{
+  if(e.key==="Enter" && e.target.id==="newCatInput") addCategory();
+});
+
+if(window.Chart && window.ChartDataLabels){ Chart.register(ChartDataLabels); }
+
+/* ---------------- boot ---------------- */
+loadData();
+</script>
+</body>
+</html>
